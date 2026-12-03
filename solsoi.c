@@ -2,6 +2,8 @@
 #include <stdio.h>
 #include <stdbool.h>
 
+#include "./lexer.h"
+
 const char *filename = "./program.txt";
 
 #define FILE_LENGTH     4 << 10
@@ -10,6 +12,8 @@ const char *filename = "./program.txt";
 bool isEmpty(char c) {
     return c == ' ' || c == '\r' || c == '\n' || c == '\t';
 }
+
+// TODO: a tokenizer
 
 int main(int argc, char *argv[]) {
     (void) argc;
@@ -22,46 +26,30 @@ int main(int argc, char *argv[]) {
     }
 
     char buffer[FILE_LENGTH];
-    char *word[WORD_COUNT];
 
     size_t length = fread(buffer, sizeof(char), sizeof(buffer) - sizeof(char), fp);
     buffer[length] = '\0';
     fclose(fp);
+    
+    Lexer lx;
+    lexer_run(&lx, buffer);
 
-    int wordCount   = 0;
-    char *scan      = buffer;
+    Token first_tok = {
+        .type   = TOKEN_IDENT,
+        .line   = 1,
+        .col    = 1,
+        .len    = 4,
+        .value  = "test"
+    };
+    Token second_tok = {
+        .type   = TOKEN_GTE,
+        .line   = 1,
+        .col    = 6,
+        .len    = 1
+    };
+    Token *tok[] = {&first_tok, &second_tok};
 
-    while (*scan != '\0') {
-        while (isEmpty(*scan)) {
-            scan ++;
-        }
-        if (*scan == '\0') {
-            break;
-        }
-        if (wordCount == WORD_COUNT) {
-            // Reached word count limit
-            break;
-        }
-
-        // Add a word
-        word[wordCount] = scan;
-        wordCount ++;
-
-        while (*scan != '\0' && !isEmpty(*scan)) {
-            scan ++;
-        }
-        if (*scan != '\0') {
-            // Make the pointer a word divider
-            *scan = '\0';
-            scan ++;
-        }
-    }
-
-    printf("[INFO] got %d word(s)\n", wordCount);
-
-    for (int i = 0; i < wordCount; i ++) {
-        printf("[WORD %d] %s\n", i, word[i]);
-    }
+    token_print_list(tok, sizeof(tok) / sizeof(tok[0]));
 
     return 0;
 }
