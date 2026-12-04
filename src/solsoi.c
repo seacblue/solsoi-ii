@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <stdbool.h>
 
+#include "./error.h"
 #include "./lexer.h"
 
 const char *filename = "./program.txt";
@@ -20,9 +21,8 @@ int main(int argc, char *argv[]) {
     (void) argv;
     
     FILE *fp = fopen(filename, "r");
-    if (fp == NULL) {
-        printf("[WARN] cannot open this file");
-        return 1;
+    if (!fp) {
+        error_throw(ERROR_FILE_OPEN, filename);
     }
 
     char buffer[FILE_LENGTH];

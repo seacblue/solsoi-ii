@@ -50,8 +50,11 @@ typedef struct {
 typedef struct {
     const char *file;
     size_t file_size;
-    size_t pos;
+    char *scan;
     int line, col;
+
+    Token **tok;
+    size_t tok_size, max_tok_size;
 } Lexer;
 
 // Methods

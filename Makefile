@@ -4,8 +4,9 @@ RM 		= rm -f
 OUT_EXE	= solsoi
 
 FILES 	= \
-	solsoi.c \
-	lexer.c
+	src/solsoi.c \
+	src/error.c \
+	src/lexer.c
 
 default: build
 

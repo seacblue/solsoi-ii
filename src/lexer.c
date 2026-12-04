@@ -1,4 +1,5 @@
 #include "./lexer.h"
+#include "./error.h"
 
 #include <assert.h>
 #include <stdio.h>
@@ -35,18 +36,59 @@ const TokenPair token_op[] = {
     { TOKEN_RBRACKET,   "]"     },
 };
 
+#define DEFAULT_MAX_TOKEN   128
+
+Token* lexer_next_token(Lexer *lx);
+
 void lexer_run(Lexer *lx, const char *file) {
     lx->file = file;
+    lx->file_size = (size_t) strlen(file);
+    lx->scan = (char*) file;
+
     lx->line = 1;
     lx->col = 1;
-    lx->pos = 0;
-    lx->file_size = (size_t) strlen(file);
+
+    lx->tok_size = 0;
+    lx->max_tok_size = DEFAULT_MAX_TOKEN;
+    lx->tok = malloc(sizeof(Token**) * lx->max_tok_size);
+
+    if (!lx->tok) {
+        error_throw(ERROR_LEXER_MALLOC, DEFAULT_MAX_TOKEN);
+    }
 
 #ifdef __DEBUG
     printf("[DEBUG] [lexer_run] got file, size = %llu\n", lx->file_size);
 #endif
 
-    // Will implement next: actual lexer behaviour 
+    // Will implement next: actual lexer behaviour
+    // first eof, next op, next kw, finally some dynamic length stuff
+    
+    while (true) {
+        Token* next_token = lexer_next_token(lx);
+        // Dynamically expand this array
+        if (lx->tok_size == lx->max_tok_size) {
+            lx->max_tok_size *= 2;
+            Token **new_tok = realloc(lx->tok, sizeof(Token*) * lx->max_tok_size);
+            if (!new_tok) {
+                error_throw(ERROR_LEXER_REALLOC, lx->max_tok_size);
+            }
+            lx->tok = new_tok;
+        }
+        memcpy(lx->tok + lx->tok_size * sizeof(Token*), next_token, sizeof(Token*));
+        lx->tok_size ++;
+
+        if (next_token->type == TOKEN_EOF) {
+            break;
+        }
+    }
+}
+
+Token* lexer_next_token(Lexer *lx) {
+    // Token* next_token = 
+    if (*(lx->scan) == '\0') {
+        
+    }
+    assert(false && "not implemented yet");
 }
 
 void token_print(Token *tok) {
