@@ -4,6 +4,8 @@
 #include <stdlib.h>
 #include <stdbool.h>
 
+#include "./context.h"
+
 typedef enum {
     TOKEN_EMPTY,
 
@@ -56,14 +58,16 @@ typedef struct {
     char *scan;
     int line, col;
 
-    Token **tok;
-    size_t tok_size, max_tok_size;
+    Token **tok_list;
+    size_t tok_list_size, max_tok_list_size;
 } Lexer;
 
 // Methods
-void lexer_run(Lexer *lx, const char *file);
+void lexer_run(ContextManager *ctx, Lexer *lx, const char *file_name, const char *file);
 
 void token_print(Token *tok);
 void token_print_list(Token **tok_list, int tok_list_size);
+
+void lexer_free(Lexer *lx);
 
 #endif // LEXER_H_

@@ -1,22 +1,21 @@
-#include <assert.h>
 #include <stdio.h>
-#include <stdbool.h>
 
-#include "./error.h"
+#include "./context.h"
 #include "./lexer.h"
 
-const char *filename = "./program.txt";
+const char *file_name = "./program.txt";
 
 #define FILE_LENGTH     4 << 10
-#define WORD_COUNT      256
 
 int main(int argc, char *argv[]) {
     (void) argc;
     (void) argv;
     
-    FILE *fp = fopen(filename, "r");
+    ContextManager compiler_context;
+
+    FILE *fp = fopen(file_name, "r");
     if (!fp) {
-        error_throw(ERROR_FILE_OPEN, filename);
+        error(&compiler_context.em, ERROR_FILE_OPEN, file_name, NULL, 0, 0, 0, file_name);
     }
 
     char buffer[FILE_LENGTH];
@@ -26,8 +25,11 @@ int main(int argc, char *argv[]) {
     fclose(fp);
     
     Lexer lx;
-    lexer_run(&lx, buffer);
-    token_print_list(lx.tok, lx.tok_size);
+    lexer_run(&compiler_context, &lx, file_name, buffer);
+    token_print_list(lx.tok_list, lx.tok_list_size);
+
+    lexer_free(&lx);
+    context_manager_free(&compiler_context);
 
     return 0;
 }

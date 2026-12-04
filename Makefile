@@ -5,6 +5,7 @@ OUT_EXE	= solsoi
 
 FILES 	= \
 	src/solsoi.c \
+	src/context.c \
 	src/error.c \
 	src/lexer.c
 

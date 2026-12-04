@@ -63,19 +63,19 @@ static void lexer_next_token(Lexer *lx, Token *tok);
 static const char* lexer_seek_ident(Lexer *lx);
 static const char* lexer_seek_number(Lexer *lx);
 
-void lexer_run(Lexer *lx, const char *file) {
+void lexer_run(ContextManager *ctx, Lexer *lx, const char *file_name, const char *file) {
     lx->file = file;
     lx->scan = (char*) file;
 
     lx->line = 1;
     lx->col = 1;
 
-    lx->tok_size = 0;
-    lx->max_tok_size = DEFAULT_MAX_TOKEN;
-    lx->tok = malloc(sizeof(Token*) * lx->max_tok_size);
+    lx->tok_list_size = 0;
+    lx->max_tok_list_size = DEFAULT_MAX_TOKEN;
+    lx->tok_list = malloc(sizeof(Token*) * lx->max_tok_list_size);
 
-    if (!lx->tok) {
-        error_throw(ERROR_LEXER_MALLOC, DEFAULT_MAX_TOKEN);
+    if (!lx->tok_list) {
+        error(&ctx->em, ERROR_LEXER_MALLOC, file_name, NULL, 0, 0, 0, DEFAULT_MAX_TOKEN);
     }
 
 #ifdef __DEBUG
@@ -93,17 +93,17 @@ void lexer_run(Lexer *lx, const char *file) {
             // It might catch a comment
             continue;
         }
-        // Dynamically expand this array
-        if (lx->tok_size == lx->max_tok_size) {
-            lx->max_tok_size *= 2;
-            Token **new_tok = realloc(lx->tok, sizeof(Token*) * lx->max_tok_size);
-            if (!new_tok) {
-                error_throw(ERROR_LEXER_REALLOC, lx->max_tok_size);
+        
+        if (lx->tok_list_size == lx->max_tok_list_size) {
+            lx->max_tok_list_size *= 2;
+            Token **new_tok_list = realloc(lx->tok_list, sizeof(Token*) * lx->max_tok_list_size);
+            if (!new_tok_list) {
+                error(&ctx->em, ERROR_LEXER_REALLOC, file_name, NULL, 0, 0, 0, lx->max_tok_list_size);
             }
-            lx->tok = new_tok;
+            lx->tok_list = new_tok_list;
         }
-        lx->tok[lx->tok_size] = next_token;
-        lx->tok_size ++;
+        lx->tok_list[lx->tok_list_size] = next_token;
+        lx->tok_list_size ++;
 
         if (next_token->type == TOKEN_EOF) {
             break;
@@ -309,4 +309,11 @@ void token_print_list(Token **tok_list, int tok_list_size) {
         token_print(tok_list[i]);
         printf("\n");
     }
+}
+
+void lexer_free(Lexer *lx) {
+    for (int i = 0; i < lx->tok_list_size; i ++) {
+        free(lx->tok_list[i]);
+    }
+    free(lx);
 }
