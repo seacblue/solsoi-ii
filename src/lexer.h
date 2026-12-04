@@ -2,12 +2,14 @@
 #define LEXER_H_
 
 #include <stdlib.h>
+#include <stdbool.h>
 
 typedef enum {
+    TOKEN_EMPTY,
+
     TOKEN_EOF,                  // EOF
     TOKEN_IDENT,                // hello
-    TOKEN_NUMBER,               // 123.45
-    TOKEN_STRING,               // "hello"
+    TOKEN_NUMBER,               // 123
     
     TOKEN_KW_IF,
     TOKEN_KW_ELSE,
@@ -30,6 +32,8 @@ typedef enum {
     TOKEN_RBRACE,               // }
     TOKEN_LBRACKET,             // [
     TOKEN_RBRACKET,             // ]
+    TOKEN_HASH,                 // #
+    TOKEN_DOT,                  // .
 
     TOKEN_ERROR
 } EnumToken;
@@ -44,12 +48,11 @@ typedef struct {
     int line, col;
     int len;
 
-    char *value;
+    const char *value;
 } Token;
 
 typedef struct {
     const char *file;
-    size_t file_size;
     char *scan;
     int line, col;
 

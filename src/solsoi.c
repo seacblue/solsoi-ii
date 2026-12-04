@@ -10,12 +10,6 @@ const char *filename = "./program.txt";
 #define FILE_LENGTH     4 << 10
 #define WORD_COUNT      256
 
-bool isEmpty(char c) {
-    return c == ' ' || c == '\r' || c == '\n' || c == '\t';
-}
-
-// TODO: a tokenizer
-
 int main(int argc, char *argv[]) {
     (void) argc;
     (void) argv;
@@ -33,23 +27,7 @@ int main(int argc, char *argv[]) {
     
     Lexer lx;
     lexer_run(&lx, buffer);
-
-    Token first_tok = {
-        .type   = TOKEN_IDENT,
-        .line   = 1,
-        .col    = 1,
-        .len    = 4,
-        .value  = "test"
-    };
-    Token second_tok = {
-        .type   = TOKEN_GTE,
-        .line   = 1,
-        .col    = 6,
-        .len    = 1
-    };
-    Token *tok[] = {&first_tok, &second_tok};
-
-    token_print_list(tok, sizeof(tok) / sizeof(tok[0]));
+    token_print_list(lx.tok, lx.tok_size);
 
     return 0;
 }
