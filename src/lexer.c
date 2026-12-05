@@ -10,33 +10,42 @@
 #define __DEBUG
 
 const TokenPair token_kw[] = {
-    { TOKEN_KW_IF,      "if"    },
-    { TOKEN_KW_ELSE,    "else"  },
-    { TOKEN_KW_WHILE,   "while" },
+    { TOKEN_KW_IF,          "if"        },
+    { TOKEN_KW_ELSE,        "else"      },
+    { TOKEN_KW_WHILE,       "while"     },
+    { TOKEN_KW_BREAK,       "break"     },
+    { TOKEN_KW_CONTINUE,    "continue"  },
+    { TOKEN_KW_RETURN,      "return"    },
+    { TOKEN_KW_INT,         "int"       },
+    { TOKEN_KW_FLOAT,       "float"     },
+    { TOKEN_KW_STRING,      "string"    },
+    { TOKEN_KW_VOID,        "void"      },
 };
 
 const TokenPair token_op[] = {
     // Length of 2
-    { TOKEN_GTE,        ">="    },
-    { TOKEN_LTE,        "<="    },
-    { TOKEN_EQ,         "=="    },
-    { TOKEN_NEQ,        "!="    },
+    { TOKEN_GTE,                        ">="    },
+    { TOKEN_LTE,                        "<="    },
+    { TOKEN_EQ,                         "=="    },
+    { TOKEN_NEQ,                        "!="    },
+    { TOKEN_SINGLE_LINE_COMMENT,        "//"    },
     // Length of 1
-    { TOKEN_ASSIGN,     "="     },
-    { TOKEN_PLUS,       "+"     },
-    { TOKEN_MINUS,      "-"     },
-    { TOKEN_STAR,       "*"     },
-    { TOKEN_SLASH,      "/"     },
-    { TOKEN_GT,         ">"     },
-    { TOKEN_LT,         "<"     },
-    { TOKEN_LPAREN,     "("     },
-    { TOKEN_RPAREN,     ")"     },
-    { TOKEN_LBRACE,     "{"     },
-    { TOKEN_RBRACE,     "}"     },
-    { TOKEN_LBRACKET,   "["     },
-    { TOKEN_RBRACKET,   "]"     },
-    { TOKEN_HASH,       "#"     },
-    { TOKEN_DOT,        "."     },
+    { TOKEN_ASSIGN,                     "="     },
+    { TOKEN_PLUS,                       "+"     },
+    { TOKEN_MINUS,                      "-"     },
+    { TOKEN_STAR,                       "*"     },
+    { TOKEN_SLASH,                      "/"     },
+    { TOKEN_PERCENT,                    "%%"    },
+    { TOKEN_GT,                         ">"     },
+    { TOKEN_LT,                         "<"     },
+    { TOKEN_LPAREN,                     "("     },
+    { TOKEN_RPAREN,                     ")"     },
+    { TOKEN_LBRACE,                     "{"     },
+    { TOKEN_RBRACE,                     "}"     },
+    { TOKEN_LBRACKET,                   "["     },
+    { TOKEN_RBRACKET,                   "]"     },
+    { TOKEN_DOT,                        "."     },
+    { TOKEN_COMMA,                      ","     },
 };
 
 #define DEFAULT_MAX_TOKEN               128
@@ -62,11 +71,13 @@ const TokenPair token_op[] = {
 static void lexer_trim(Lexer *lx);
 static void lexer_consume_to_end_line(Lexer *lx);
 static const char* lexer_get_line(Lexer *lx);
-static void lexer_next_token(ContextManager *ctx, Lexer *lx, Token *tok);
+static void lexer_next_token(Lexer *lx, Token *tok);
 static const char* lexer_seek_ident(Lexer *lx);
 static const char* lexer_seek_number(Lexer *lx);
 
 void lexer_run(ContextManager *ctx, Lexer *lx, const char *file_name, const char *file) {
+    lx->ctx = ctx;
+
     lx->file_name = file_name;
     lx->file = file;
     lx->scan = (char*) file;
@@ -80,7 +91,7 @@ void lexer_run(ContextManager *ctx, Lexer *lx, const char *file_name, const char
     lx->tok_list = malloc(sizeof(Token*) * lx->max_tok_list_size);
 
     if (!lx->tok_list) {
-        error(ctx->em, ERROR_LEXER_MALLOC, lx->file_name, NULL, 0, 0, 0, (size_t) DEFAULT_MAX_TOKEN);
+        error(lx->ctx->em, ERROR_LEXER_MALLOC, lx->file_name, NULL, 0, 0, 0, (size_t) DEFAULT_MAX_TOKEN);
     }
 
 #ifdef __DEBUG
@@ -93,7 +104,7 @@ void lexer_run(ContextManager *ctx, Lexer *lx, const char *file_name, const char
     while (true) {
         Token* next_token = malloc(sizeof(Token));
         next_token->type = TOKEN_EMPTY;
-        lexer_next_token(ctx, lx, next_token);
+        lexer_next_token(lx, next_token);
         if (next_token->type == TOKEN_EMPTY) {
             // It might catch a comment
             continue;
@@ -103,7 +114,7 @@ void lexer_run(ContextManager *ctx, Lexer *lx, const char *file_name, const char
             lx->max_tok_list_size *= 2;
             Token **new_tok_list = realloc(lx->tok_list, sizeof(Token*) * lx->max_tok_list_size);
             if (!new_tok_list) {
-                error(ctx->em, ERROR_LEXER_REALLOC, lx->file_name, NULL, 0, 0, 0, lx->max_tok_list_size);
+                error(lx->ctx->em, ERROR_LEXER_REALLOC, lx->file_name, NULL, 0, 0, 0, lx->max_tok_list_size);
             }
             lx->tok_list = new_tok_list;
         }
@@ -152,7 +163,7 @@ const char* lexer_get_line(Lexer *lx) {
     return line;
 }
 
-void lexer_next_token(ContextManager *ctx, Lexer *lx, Token *tok) {
+void lexer_next_token(Lexer *lx, Token *tok) {
     lexer_trim(lx);
 
     if (*(lx->scan) == '\0') {
@@ -175,7 +186,7 @@ void lexer_next_token(ContextManager *ctx, Lexer *lx, Token *tok) {
             continue;
         }
         if (!memcmp(lx->scan, token_op_kw, token_op_kw_size)) {
-            if (token_op[i].type == TOKEN_HASH) {
+            if (token_op[i].type == TOKEN_SINGLE_LINE_COMMENT) {
                 lexer_consume_to_end_line(lx);
                 return;
             }
@@ -249,10 +260,10 @@ void lexer_next_token(ContextManager *ctx, Lexer *lx, Token *tok) {
         .value = ""
     };
 
-    if (error_count_type(ctx->em, ERROR_LEXER_UNEXPECTED_TOKEN) < MAX_UNEXPECTED_TOKEN_ERROR) {
+    if (error_count_type(lx->ctx->em, ERROR_LEXER_UNEXPECTED_TOKEN) < MAX_UNEXPECTED_TOKEN_ERROR) {
         const char *raw_line = lexer_get_line(lx);
         char tok[2] = { *(lx->scan) };
-        error(ctx->em, ERROR_LEXER_UNEXPECTED_TOKEN, lx->file_name, raw_line, lx->line, lx->col, 1, tok);
+        error(lx->ctx->em, ERROR_LEXER_UNEXPECTED_TOKEN, lx->file_name, raw_line, lx->line, lx->col, 1, tok);
     }
 
     lexer_forward(lx);

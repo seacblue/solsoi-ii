@@ -16,12 +16,20 @@ typedef enum {
     TOKEN_KW_IF,
     TOKEN_KW_ELSE,
     TOKEN_KW_WHILE,
+    TOKEN_KW_BREAK,
+    TOKEN_KW_CONTINUE,
+    TOKEN_KW_RETURN,
+    TOKEN_KW_INT,
+    TOKEN_KW_FLOAT,
+    TOKEN_KW_STRING,
+    TOKEN_KW_VOID,
     
     TOKEN_ASSIGN,               // =
     TOKEN_PLUS,                 // +
     TOKEN_MINUS,                // -
     TOKEN_STAR,                 // *
     TOKEN_SLASH,                // /
+    TOKEN_PERCENT,              // %
     TOKEN_GT,                   // >
     TOKEN_LT,                   // <
     TOKEN_GTE,                  // >=
@@ -34,8 +42,9 @@ typedef enum {
     TOKEN_RBRACE,               // }
     TOKEN_LBRACKET,             // [
     TOKEN_RBRACKET,             // ]
-    TOKEN_HASH,                 // #
     TOKEN_DOT,                  // .
+    TOKEN_COMMA,                // ,
+    TOKEN_SINGLE_LINE_COMMENT,  // //
 
     TOKEN_ERROR
 } EnumToken;
@@ -54,6 +63,8 @@ typedef struct {
 } Token;
 
 typedef struct {
+    const ContextManager *ctx;
+
     const char *file_name;
     const char *file;
     char *scan;

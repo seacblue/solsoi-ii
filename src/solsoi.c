@@ -2,6 +2,7 @@
 
 #include "./context.h"
 #include "./lexer.h"
+#include "./parser.h"
 
 const char *file_name = "./program.txt";
 
@@ -28,8 +29,12 @@ int main(int argc, char *argv[]) {
     Lexer lx;
     lexer_run(&compiler_context, &lx, file_name, buffer);
     token_print_list(lx.tok_list, lx.tok_list_size);
+    
+    Parser ps;
+    parser_run(&compiler_context, &ps, file_name, lx.tok_list, lx.tok_list_size);
 
     lexer_free(&lx);
+    parser_free(&ps);
     context_manager_free(&compiler_context);
 
     return 0;

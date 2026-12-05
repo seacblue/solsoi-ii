@@ -7,7 +7,8 @@ FILES 	= \
 	src/solsoi.c \
 	src/context.c \
 	src/error.c \
-	src/lexer.c
+	src/lexer.c \
+	src/parser.c
 
 default: build
 

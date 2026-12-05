@@ -61,7 +61,7 @@ void error(
     size_t len,
     ...) {
 
-    Error* new_error = malloc(sizeof(Error));
+    Error *new_error = malloc(sizeof(Error));
     if (!new_error) {
         // Do not expect this...
         error_show(em);
