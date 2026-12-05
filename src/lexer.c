@@ -39,7 +39,8 @@ const TokenPair token_op[] = {
     { TOKEN_DOT,        "."     },
 };
 
-#define DEFAULT_MAX_TOKEN   128
+#define DEFAULT_MAX_TOKEN               128
+#define MAX_UNEXPECTED_TOKEN_ERROR      5
 
 #define is_empty(c) \
     ((c) == ' ' || (c) == '\r' || (c) == '\n' || (c) == '\t')
@@ -55,17 +56,21 @@ const TokenPair token_op[] = {
 #define lexer_new_line(lx) \
     ((lx)->scan ++); \
     ((lx)->line ++); \
-    ((lx)->col = 1)
+    ((lx)->col = 1); \
+    ((lx)->line_start = (lx)->scan)
 
 static void lexer_trim(Lexer *lx);
 static void lexer_consume_to_end_line(Lexer *lx);
-static void lexer_next_token(Lexer *lx, Token *tok);
+static const char* lexer_get_line(Lexer *lx);
+static void lexer_next_token(ContextManager *ctx, Lexer *lx, Token *tok);
 static const char* lexer_seek_ident(Lexer *lx);
 static const char* lexer_seek_number(Lexer *lx);
 
 void lexer_run(ContextManager *ctx, Lexer *lx, const char *file_name, const char *file) {
+    lx->file_name = file_name;
     lx->file = file;
     lx->scan = (char*) file;
+    lx->line_start = lx->scan;
 
     lx->line = 1;
     lx->col = 1;
@@ -75,11 +80,11 @@ void lexer_run(ContextManager *ctx, Lexer *lx, const char *file_name, const char
     lx->tok_list = malloc(sizeof(Token*) * lx->max_tok_list_size);
 
     if (!lx->tok_list) {
-        error(&ctx->em, ERROR_LEXER_MALLOC, file_name, NULL, 0, 0, 0, DEFAULT_MAX_TOKEN);
+        error(ctx->em, ERROR_LEXER_MALLOC, lx->file_name, NULL, 0, 0, 0, (size_t) DEFAULT_MAX_TOKEN);
     }
 
 #ifdef __DEBUG
-    printf("[DEBUG] [lexer_run] got file, size = %llu\n", strlen(lx->file));
+    printf("[DEBUG] [lexer_run] got file, size = %zu\n", strlen(lx->file));
 #endif
 
     // Will implement next: actual lexer behaviour
@@ -88,7 +93,7 @@ void lexer_run(ContextManager *ctx, Lexer *lx, const char *file_name, const char
     while (true) {
         Token* next_token = malloc(sizeof(Token));
         next_token->type = TOKEN_EMPTY;
-        lexer_next_token(lx, next_token);
+        lexer_next_token(ctx, lx, next_token);
         if (next_token->type == TOKEN_EMPTY) {
             // It might catch a comment
             continue;
@@ -98,7 +103,7 @@ void lexer_run(ContextManager *ctx, Lexer *lx, const char *file_name, const char
             lx->max_tok_list_size *= 2;
             Token **new_tok_list = realloc(lx->tok_list, sizeof(Token*) * lx->max_tok_list_size);
             if (!new_tok_list) {
-                error(&ctx->em, ERROR_LEXER_REALLOC, file_name, NULL, 0, 0, 0, lx->max_tok_list_size);
+                error(ctx->em, ERROR_LEXER_REALLOC, lx->file_name, NULL, 0, 0, 0, lx->max_tok_list_size);
             }
             lx->tok_list = new_tok_list;
         }
@@ -108,6 +113,11 @@ void lexer_run(ContextManager *ctx, Lexer *lx, const char *file_name, const char
         if (next_token->type == TOKEN_EOF) {
             break;
         }
+    }
+
+    error_show(ctx->em);
+    if (error_has_level_higher_or_equal_than(ctx->em, ERROR_LEVEL_ERROR)) {
+        exit(1);
     }
 }
 
@@ -130,7 +140,19 @@ void lexer_consume_to_end_line(Lexer *lx) {
     }
 }
 
-void lexer_next_token(Lexer *lx, Token *tok) {
+const char* lexer_get_line(Lexer *lx) {
+    const char *seek_ptr = lx->line_start;
+    while (*seek_ptr != '\0' && *seek_ptr != '\n') {
+        seek_ptr ++;
+    }
+    size_t len = (size_t) (seek_ptr - lx->line_start);
+    char *line = malloc(len + 1);
+    memcpy(line, lx->line_start, len);
+    line[len] = '\0';
+    return line;
+}
+
+void lexer_next_token(ContextManager *ctx, Lexer *lx, Token *tok) {
     lexer_trim(lx);
 
     if (*(lx->scan) == '\0') {
@@ -218,8 +240,7 @@ void lexer_next_token(Lexer *lx, Token *tok) {
         return;
     }
 
-    // Default and should not run here
-    // TODO: should be an lexer error
+    // Unexpected token
     *tok = (Token) {
         .type = TOKEN_ERROR,
         .line = lx->line,
@@ -227,6 +248,14 @@ void lexer_next_token(Lexer *lx, Token *tok) {
         .len = 1,
         .value = ""
     };
+
+    if (error_count_type(ctx->em, ERROR_LEXER_UNEXPECTED_TOKEN) < MAX_UNEXPECTED_TOKEN_ERROR) {
+        const char *raw_line = lexer_get_line(lx);
+        char tok[2] = { *(lx->scan) };
+        error(ctx->em, ERROR_LEXER_UNEXPECTED_TOKEN, lx->file_name, raw_line, lx->line, lx->col, 1, tok);
+    }
+
+    lexer_forward(lx);
 }
 
 const char* lexer_seek_ident(Lexer *lx) {

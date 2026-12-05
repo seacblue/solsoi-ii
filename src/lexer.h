@@ -54,15 +54,16 @@ typedef struct {
 } Token;
 
 typedef struct {
+    const char *file_name;
     const char *file;
     char *scan;
+    char *line_start;
     int line, col;
 
     Token **tok_list;
     size_t tok_list_size, max_tok_list_size;
 } Lexer;
 
-// Methods
 void lexer_run(ContextManager *ctx, Lexer *lx, const char *file_name, const char *file);
 
 void token_print(Token *tok);

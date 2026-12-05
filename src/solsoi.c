@@ -12,10 +12,11 @@ int main(int argc, char *argv[]) {
     (void) argv;
     
     ContextManager compiler_context;
+    context_manager_init(&compiler_context);
 
     FILE *fp = fopen(file_name, "r");
     if (!fp) {
-        error(&compiler_context.em, ERROR_FILE_OPEN, file_name, NULL, 0, 0, 0, file_name);
+        error(compiler_context.em, ERROR_FILE_OPEN, file_name, NULL, 0, 0, 0, file_name);
     }
 
     char buffer[FILE_LENGTH];

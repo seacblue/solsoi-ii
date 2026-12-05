@@ -3,8 +3,7 @@
 
 #include <stddef.h>
 #include <stdarg.h>
-
-#define DEFAULT_ERROR_SIZE      64
+#include <stdbool.h>
 
 typedef enum {
     ERROR_LEVEL_INFO,
@@ -20,6 +19,7 @@ typedef enum {
     // Lexer
     ERROR_LEXER_MALLOC,
     ERROR_LEXER_REALLOC,
+    ERROR_LEXER_UNEXPECTED_TOKEN,
 
     ERROR_UNKNOWN
 } EnumError;
@@ -36,6 +36,7 @@ typedef struct {
 } ErrorLevelPair;
 
 typedef struct {
+    EnumError type;
     EnumErrorLevel level;
     char *msg;
     const char *file_name;
@@ -46,8 +47,10 @@ typedef struct {
 
 typedef struct {
     Error **error_list;
-    size_t error_size, max_error_size;
+    size_t error_list_size, max_error_list_size;
 } ErrorManager;
+
+void error_manager_init(ErrorManager *em);
 
 void error(
     ErrorManager *em,
@@ -59,6 +62,12 @@ void error(
     size_t len,
     ...);
 void error_show(ErrorManager *em);
+bool error_has_type(ErrorManager *em, EnumError type);
+size_t error_count_type(ErrorManager *em, EnumError type);
+bool error_has_level(ErrorManager *em, EnumErrorLevel level);
+size_t error_count_level(ErrorManager *em, EnumErrorLevel level);
+bool error_has_level_higher_or_equal_than(ErrorManager *em, EnumErrorLevel level);
+size_t error_count_level_higher_or_equal_than(ErrorManager *em, EnumErrorLevel level);
 
 void error_manager_free(ErrorManager *em);
 
